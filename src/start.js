@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import { createStart, createCsrfMiddleware } from '@tanstack/react-start';
 import { authRequestMiddleware } from '@/lib/auth-middleware';
 
