@@ -53,12 +53,27 @@ try {
   if (password.length < 12 || Buffer.byteLength(password, 'utf8') > 72) throw new Error('Пароль Super Admin должен содержать от 12 до 72 байт.');
 
   const passwordHash = await bcrypt.hash(password, 12);
-  const user = await prisma.user.upsert({
-    where: { email },
-    create: { email, name, passwordHash, role: 'superadmin', active: true },
-    update: { name, passwordHash, role: 'superadmin', active: true },
-    select: { id: true, email: true, name: true },
+  const existing = await prisma.user.findUnique({ where: { email } });
+  const bootstrap = existing ? null : await prisma.user.findUnique({
+    where: { email: '__bootstrap__@a-deux.invalid' },
   });
+
+  const user = existing
+    ? await prisma.user.update({
+        where: { id: existing.id },
+        data: { name, passwordHash, role: 'superadmin', active: true },
+        select: { id: true, email: true, name: true },
+      })
+    : bootstrap
+      ? await prisma.user.update({
+          where: { id: bootstrap.id },
+          data: { email, name, passwordHash, role: 'superadmin', active: true },
+          select: { id: true, email: true, name: true },
+        })
+      : await prisma.user.create({
+          data: { email, name, passwordHash, role: 'superadmin', active: true },
+          select: { id: true, email: true, name: true },
+        });
   await seedDemoInvitation(user.id);
   console.log(`Super Admin готов: ${user.email} (${user.name})`);
 } catch (error) {
