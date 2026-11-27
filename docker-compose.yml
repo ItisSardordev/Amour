@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: amour
+      POSTGRES_USER: amour
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_db_password}
+    volumes:
+      - amour_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U amour -d amour"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://amour:${POSTGRES_PASSWORD:-change_this_db_password}@db:5432/amour?schema=public
+      SESSION_COOKIE_NAME: ad_session
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      PORT: 3000
+      UPLOAD_DIR: /app/data/uploads
+      HOST: 0.0.0.0
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-${ADMIN_EMAIL:-}}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-${ADMIN_PASSWORD:-}}
+      SUPERADMIN_NAME: ${SUPERADMIN_NAME:-${ADMIN_NAME:-Platform Owner}}
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - amour_uploads:/app/data/uploads
+    command: sh -c "npx prisma migrate deploy && npm run superadmin:create && npm start"
+
+volumes:
+  amour_postgres_data:
+  amour_uploads:

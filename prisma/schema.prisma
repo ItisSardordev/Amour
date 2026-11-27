@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String             @id @default(cuid())
+  email           String             @unique
+  name            String             @default("Creator")
+  passwordHash    String
+  role            String             @default("user")
+  active          Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  sessions        UserSession[]
+  invitations     Invitation[]
+  telegramSettings TelegramSettings?
+
+  @@index([role, createdAt])
+  @@index([active, createdAt])
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Invitation {
+  id              String               @id @default(cuid())
+  ownerId         String
+  owner           User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  slug            String               @unique
+  title           String
+  subtitle        String               @default("")
+  introText       String               @default("")
+  reviewTitle     String               @default("")
+  reviewText      String               @default("")
+  thanksTitle     String               @default("")
+  thanksText      String               @default("")
+  senderName      String               @default("")
+  senderSignature String               @default("")
+  coverImageUrl   String               @default("")
+  theme           Json
+  buttonLabels    Json
+  steps           Json
+  places          Json
+  availableDates  Json
+  timeSlots       Json
+  questions       Json
+  published       Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  responses       InvitationResponse[]
+
+  @@index([ownerId, createdAt])
+  @@index([published, createdAt])
+}
+
+model InvitationResponse {
+  id               String     @id @default(cuid())
+  invitationId     String
+  invitationSlug   String
+  invitationTitle  String
+  guestName        String     @default("")
+  consent          Boolean    @default(false)
+  chosenDate       String     @default("")
+  chosenDateLabel  String     @default("")
+  chosenTime       String     @default("")
+  chosenPlace      String     @default("")
+  customPlace      String     @default("")
+  answers          Json       @default("[]")
+  telegramStatus   String     @default("pending")
+  telegramError    String     @default("")
+  submittedAt      DateTime   @default(now())
+  createdAt        DateTime   @default(now())
+  invitation       Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+
+  @@index([invitationId, submittedAt])
+  @@index([submittedAt])
+}
+
+model TelegramSettings {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  botToken      String   @default("")
+  chatId        String   @default("")
+  botUsername   String   @default("")
+  connected     Boolean  @default(false)
+  lastCheckedAt DateTime?
+  lastStatus    String   @default("never")
+  lastError     String   @default("")
+  updatedAt     DateTime @updatedAt
+}
