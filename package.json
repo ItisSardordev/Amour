@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "prisma generate && vite build",
+    "build": "node scripts/build.js",
     "start": "node .output/server/index.mjs",
     "preview": "vite preview",
     "lint": "eslint . --quiet",
