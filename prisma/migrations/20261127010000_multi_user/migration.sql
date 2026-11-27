@@ -16,6 +16,21 @@ WITH first_owner AS (
   SELECT "id" FROM "User" ORDER BY "createdAt" ASC, "id" ASC LIMIT 1
 )
 UPDATE "User" SET "role" = 'superadmin' WHERE "id" IN (SELECT "id" FROM first_owner);
+
+-- Fresh installs have no legacy AdminUser row. Create a disabled bootstrap identity so
+-- Invitation.ownerId and TelegramSettings.userId can be made NOT NULL safely.
+-- scripts/create-admin.js replaces this identity with the configured Super Admin.
+INSERT INTO "User" ("id", "email", "name", "passwordHash", "role", "active", "createdAt", "updatedAt")
+SELECT
+  'bootstrap-platform-owner',
+  '__bootstrap__@a-deux.invalid',
+  'Platform Owner',
+  '!BOOTSTRAP_PASSWORD_NOT_CONFIGURED!',
+  'superadmin',
+  true,
+  CURRENT_TIMESTAMP,
+  CURRENT_TIMESTAMP
+WHERE NOT EXISTS (SELECT 1 FROM "User" WHERE "role" = 'superadmin');
 ALTER TABLE "User" ALTER COLUMN "role" SET DEFAULT 'user';
 ALTER TABLE "User" ALTER COLUMN "name" SET DEFAULT 'Creator';
 CREATE INDEX "User_role_createdAt_idx" ON "User"("role", "createdAt");
