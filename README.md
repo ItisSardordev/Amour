@@ -56,6 +56,23 @@ Independent SaaS-ready edition of the original Base44 invitation builder. The or
 
 The PostgreSQL database and uploaded invitation images are kept in Docker volumes. For a public HTTPS deployment, set `COOKIE_SECURE=true` and terminate TLS at your reverse proxy. Keep PostgreSQL private and back up the database and uploads volume.
 
+## Vercel deployment
+
+For the Vercel project, add these **Production** environment variables before the first production deployment:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string from Neon, Supabase or another hosted PostgreSQL provider |
+| `SUPERADMIN_EMAIL` | Email address for the platform owner |
+| `SUPERADMIN_PASSWORD` | A unique password of at least 12 characters (maximum 72 UTF-8 bytes) |
+| `SUPERADMIN_NAME` | Optional display name for the platform owner |
+
+Use the provider's server-side connection string, not a browser/public key. Keep the database password inside Vercel Environment Variables; do not commit it to Git or put it in a `VITE_*` variable.
+
+The production `npm run build` runs `prisma generate`, `prisma migrate deploy`, creates/updates the configured Super Admin, and then builds the app. Preview deployments apply migrations only when a Preview `DATABASE_URL` is configured; they do not create or reset the production Super Admin.
+
+For Preview deployments, use a separate staging database where possible. Do not point untrusted Preview builds at the production database.
+
 ## Accounts and roles
 
 | Role | Access |
